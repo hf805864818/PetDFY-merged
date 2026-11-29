@@ -787,6 +787,8 @@
     if (!isfinite(vw) || !isfinite(vh) || vw <= 1.0 || vh <= 1.0) return;
     [self setStageSize:CGSizeMake(vw * rs, vh * rs)];
     [self setOffset:CGPointMake(-ox, -oy)];
+    PDInitLog(@"stage sync: rs=%.3f stage=%.1fx%.1f offset=(%.1f,%.1f)",
+              rs, vw * rs, vh * rs, -ox, -oy);
     WNMotion *m = [[self liveRig] motion];
     if ([m respondsToSelector:@selector(syncStageWidth:height:)]) {
         [m syncStageWidth:vw * rs height:vh * rs];
