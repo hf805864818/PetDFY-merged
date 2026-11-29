@@ -5,6 +5,8 @@
 //
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>
+#import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
 
 #define C2_DOMAIN "com.susudear.petdfyprefs"
 
@@ -30,6 +32,21 @@ static void C2Log(NSString *fmt, ...) {
     [h synchronizeFile];
     [h closeFile];
 }
+
+static void C2Haptic(UIImpactFeedbackStyle style) {
+    static NSTimeInterval last = 0;
+    NSTimeInterval now = CACurrentMediaTime();
+    if (now - last < 0.12) return;
+    last = now;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        static UIImpactFeedbackGenerator *gen = nil;
+        if (!gen) gen = [[UIImpactFeedbackGenerator alloc] initWithStyle:style];
+        [gen impactOccurred];
+        [gen prepare];
+    });
+}
+
+static double C2LastPointerX = NAN;
 
 static NSString *C2RawOutfit(void) {
     CFPreferencesAppSynchronize(CFSTR(C2_DOMAIN));
@@ -71,6 +88,34 @@ static NSString *C2RawOutfit(void) {
         [(id<C2OutfitSetter>)self setOutfit:raw];
         C2Log(@"reloadPreferences -> forced outfit=%@", raw);
     }
+}
+
+%end
+
+%hook WNMotion
+
+// 拖拽撞到舞台左右边界：只在“刚撞上”的一帧触发，避免连续震动。
+- (void)pointerMove:(CGPoint)pt milliseconds:(double)ms {
+    %orig;
+    double minX = [self minX];
+    double maxX = [self maxX];
+    BOOL hit = NO;
+    if (!isnan(C2LastPointerX)) {
+        if (pt.x <= minX && C2LastPointerX > minX) hit = YES;
+        if (pt.x >= maxX && C2LastPointerX < maxX) hit = YES;
+    }
+    C2LastPointerX = pt.x;
+    if (hit) {
+        C2Haptic(UIImpactFeedbackStyleLight);
+        C2Log(@"haptic edge x=%.1f range=[%.1f,%.1f]", pt.x, minX, maxX);
+    }
+}
+
+// 落地碰撞：轻震一下。
+- (void)land {
+    %orig;
+    C2Haptic(UIImpactFeedbackStyleLight);
+    C2Log(@"haptic land");
 }
 
 %end
