@@ -119,13 +119,18 @@ jobs:
           export PATH="$THEOS/bin:$PATH"
           cd ext
           make clean all 2>&1 | tee ../ext.log
-          find .theos -name 'PetDFYExt.dylib' -print
+          DYLIB=$(find .theos -name 'PetDFYExt.dylib' -print | head -1)
+          test -n "$DYLIB"
+          mkdir -p ../build/ext
+          cp "$DYLIB" ../build/ext/PetDFYExt.dylib
+          cp PetDFYExt.plist ../build/ext/PetDFYExt.plist
+          ls -l ../build/ext
 
       - name: Upload PetDFYExt dylib
         uses: actions/upload-artifact@v4
         with:
           name: PetDFY-ext-${{ env.VERSION }}
-          path: ext/.theos/**/PetDFYExt.dylib
+          path: build/ext/*
           if-no-files-found: error
 
       - name: Upload deb
