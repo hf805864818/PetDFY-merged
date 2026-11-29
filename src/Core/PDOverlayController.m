@@ -273,13 +273,8 @@ static void PDOverlayPrefsChanged(CFNotificationCenterRef center,
             return NO;
         }
         _pet = pet;
-        // build.102：拖拽移动整个宠物（触摸不会因为离开 58pt 视图而中断）
-        UIPanGestureRecognizer *movePan =
-            [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pd_movePetPan:)];
-        movePan.cancelsTouchesInView = NO;    // 保留 pet 自身的 pointerDown/Move 动画
-        movePan.maximumNumberOfTouches = 1;
-        [pet addGestureRecognizer:movePan];
-        PDInitLog(@"pet init: OK (move pan attached)");
+        // [P0] 不再注册 pan：视图铺满屏幕，拖拽交给 WNMotion（否则 view 位移 + 舞台位移会双倍）
+        PDInitLog(@"pet init: OK (drag handled by motion)");
         [_pet removeFromSuperview];
 
         pet.paused = YES;
@@ -707,28 +702,23 @@ static BOOL PDInstallCombinedArchive(void) {
     PDLayoutConfig *lc = [PDLayoutConfig shared];
 
     // 1) 计算尺寸
-    double scale = _preferences.size;             // 默认 128
-    double baseW = 104.0 * scale / 128.0;
-    baseW *= MAX(0.2, lc.petScale);               // pet.scale（默认 1.0）
-    double baseH = baseW;
+    // [P0] 宠物视图铺满屏幕宽，高度按 model.view(268x272) 等比。
+    // 角色视觉尺寸由渲染舞台 = model.view * (view宽/104) 保持，不随视图放大。
+    CGSize win = _window.bounds.size;
+    double baseW = MAX(160.0, win.width);
+    baseW *= MAX(0.6, lc.petScale);               // pet.scale（默认 1.0，可缩小窗口）
+    double baseH = baseW * 272.0 / 268.0;
     if (fabs(baseW - _lastPetSize) < 0.5) {
         // 尺寸没变，跳过重排（避免每帧抖动）
     } else {
         _lastPetSize = baseW;
     }
 
-    // 2) 位置（归一化 → 实际坐标）
-    CGSize win = _window.bounds.size;
-    CGPoint norm = CGPointMake(0.7, 0.76);        // 默认位置
-    // 实际从 preferences 读
-    double px = norm.x, py = norm.y;
-    id anchorX = [lc valueForPath:@"pet.anchorX"];   // 可选：0..1 水平锚点
-    if ([anchorX isKindOfClass:[NSNumber class]]) px = [anchorX doubleValue];
-
-    double x = (win.width - baseW) * px;
+    // 2) 位置：铺满宽度、贴屏幕底部
+    double x = (win.width - baseW) * 0.5;
     double bottom = _preferences.bottomInset;     // 默认 12
     if ([lc valueForPath:@"pet.anchorBottom"]) bottom = lc.anchorBottom; // 布局文件显式覆盖
-    double y = win.height - baseH - bottom - py * 0;
+    double y = win.height - baseH - bottom;
 
     // 2b) 可编辑的微调偏移（正数=右下）
     CGPoint off = lc.petOffset;
@@ -749,15 +739,7 @@ static BOOL PDInstallCombinedArchive(void) {
     }
 
     CGRect f = CGRectMake(x, y, baseW, baseH);
-    if (sPDPetCustomPos) {
-        // build.102：拖拽过就以拖拽中心为准（仍夹在窗口内）
-        double half = baseW * 0.5;
-        double cx = MAX(half, MIN(win.width - half, sPDPetCenter.x));
-        double cy = MAX(half + safe.top, MIN(win.height - half, sPDPetCenter.y));
-        sPDPetCenter = CGPointMake(cx, cy);
-        f.origin.x = cx - half;
-        f.origin.y = cy - half;
-    }
+    // [P0] 视图不再被拖动：拖拽由 WNMotion 在舞台内完成（全屏范围由 stage 决定）
     if (!CGRectEqualToRect(_pet.frame, f)) {
         _pet.frame = f;
     }

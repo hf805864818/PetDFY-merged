@@ -42,6 +42,8 @@ static double WNReadNum(NSDictionary *d, id key, double fallback) {
 // 二进制里只有一个槽，这里显式绑定到既有 ivar。
 @synthesize width = width;
 @synthesize height = height;
+@synthesize stageWidth = stageWidth;
+@synthesize stageHeight = stageHeight;
 @synthesize scale = scale;
 @synthesize time = time;
 @synthesize floorY = floorY;
@@ -68,12 +70,15 @@ static double WNReadNum(NSDictionary *d, id key, double fallback) {
 /// 反汇编：ldr d0,[x0,0x1e0](scale) ; fmov d1,104.0 ; fmov d2,8.0
 ///         fmadd d0, scale, 104.0, 8.0
 - (double)minX {
+    // [P0] 舞台注入后：角色中心最小 = 半宽 + 边距（角色 model 包围盒约 180 宽）
+    if (stageWidth > 1.0) return 108.0;
     return scale * kWNBaseWidth + 8.0;
 }
 
 /// 反汇编：ldr d0,[x0,0x1f0](width) ; ldr d1,[x0,0x1e0](scale)
 ///         fmadd d0, scale, 104.0, width ; fadd d0, d0, -8.0
 - (double)maxX {
+    if (stageWidth > 1.0) return fmax([self minX], stageWidth - 108.0);
     return fmax([self minX], width - scale * kWNBaseWidth - 8.0);
 }
 
@@ -208,6 +213,34 @@ static double WNReadNum(NSDictionary *d, id key, double fallback) {
     }
 }
 
+
+/// [P0] 渲染舞台变更：把运动边界/地面同步到舞台坐标。
+/// floorY = stageHeight + 288 是 build.102 实测标定：
+/// 旧 stage 272 / floorY 560 时角色底部正好落在舞台内 265 处。
+- (void)syncStageWidth:(double)w height:(double)h {
+    if (!isfinite(w) || !isfinite(h) || w <= 1.0 || h <= 1.0) return;
+    BOOL first = (stageWidth <= 1.0);
+    stageWidth = w;
+    stageHeight = h;
+    width = w;
+    height = h;
+    floorY = h + 288.0;
+
+    if (first) {
+        p.x = w * 0.5;
+        p.gy = floorY;
+        p.fy = floorY;
+        p.walkToX = p.x;
+        p.walkToY = p.gy;
+    } else {
+        p.x = fmax([self minX], fmin([self maxX], p.x));
+        if (!isfinite(p.fy)) p.fy = floorY;
+        p.fy = fmin(floorY, p.fy);
+        p.gy = p.fy;
+        p.walkToX = fmax([self minX], fmin([self maxX], p.walkToX));
+        p.walkToY = p.gy;
+    }
+}
 
 #pragma mark - 属性访问器（自动合成，反汇编均为 2-3 条指令）
 

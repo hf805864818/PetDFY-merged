@@ -33,6 +33,7 @@
 #import "PDJailbreak.h"
 #import "PDWhaleShader.h"
 #import "WNLiveRig.h"
+#import "WNMotion.h"
 #import "WNPainter.h"
 #import "WNClip.h"
 #import "WNMesh.h"
@@ -767,6 +768,42 @@
                                          options:0];   // 0x59108
     [_glowSurfaces removeAllObjects];                  // 0x59134
 }
+/// [P0] 舞台按视图宽度等比放大：stage = model.view * (viewWidth/104)。
+/// 角色顶点仍在 model 坐标，所以视觉尺寸不变；舞台变大后角色可以在更大的
+/// 范围内行走/拖拽，而不会被 stage 边界裁掉。
+- (void)applyStageForScale:(double)rs {
+    if (!isfinite(rs) || rs < 0.5) rs = 1.0;
+    NSDictionary *model = [_liveRig model];
+    NSArray *view = nil;
+    if ([model isKindOfClass:[NSDictionary class]]) {
+        id v = model[@"view"];
+        if ([v isKindOfClass:[NSArray class]]) view = v;
+    }
+    double vw = 268.0, vh = 272.0, ox = -12.0, oy = -8.0;
+    if (view.count >= 4) {
+        ox = [view[0] doubleValue]; oy = [view[1] doubleValue];
+        vw = [view[2] doubleValue]; vh = [view[3] doubleValue];
+    }
+    if (!isfinite(vw) || !isfinite(vh) || vw <= 1.0 || vh <= 1.0) return;
+    [self setStageSize:CGSizeMake(vw * rs, vh * rs)];
+    [self setOffset:CGPointMake(-ox, -oy)];
+    WNMotion *m = [[self liveRig] motion];
+    if ([m respondsToSelector:@selector(syncStageWidth:height:)]) {
+        [m syncStageWidth:vw * rs height:vh * rs];
+    }
+}
+
+/// [P0] 由 PDPetView.layoutSubviews 调用；视图宽度变化时重算舞台。
+- (void)syncStageToViewWidth:(double)viewWidth {
+    if (!isfinite(viewWidth) || viewWidth <= 1.0) return;
+    double rs = viewWidth / 104.0;
+    if (rs < 0.5) rs = 0.5;
+    if (rs > 6.0) rs = 6.0;
+    if (fabs(rs - _stageScale) < 0.001 && _stageSize.width > 1.0) return;
+    _stageScale = rs;
+    [self applyStageForScale:rs];
+}
+
 - (BOOL)buildsInteractionPath { return _buildsInteractionPath; }
 - (void)setBuildsInteractionPath:(BOOL)v { _buildsInteractionPath = v; }
 #pragma mark - 二进制存取器（逐条 8-16 指令，纯 ivar 读写）
@@ -993,6 +1030,9 @@ static NSDictionary *WNLoadClipJSON(NSURL *url) {
             [self setOffset:CGPointMake(-[view[0] doubleValue], -[view[1] doubleValue])];
         }
     }
+
+    // [P0] resetLive 重建 rig 后按当前视图宽度重新放大舞台
+    [self applyStageForScale:(_stageScale > 0.5 ? _stageScale : 1.0)];
 
     (void)[[self liveRig] class];
     PDInitLog(@"resetLive: done");

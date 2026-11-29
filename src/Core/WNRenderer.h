@@ -90,6 +90,7 @@ typedef struct WNLook {
     NSMutableDictionary * _multisampleTargets;
     CGPoint _offset;
     CGSize _stageSize;
+    double _stageScale;
     WNGlowTint _glowTint;
     dispatch_semaphore_t _frameSemaphore;   // 帧同步（二进制 init 里 dispatch_semaphore_create）
 }
@@ -143,6 +144,7 @@ typedef struct WNLook {
 @property (nonatomic) long long presentationFPS;
 @property (nonatomic) BOOL darkAppearance;
 @property (nonatomic) CGSize stageSize;
+@property (nonatomic) double stageScale;
 @property (nonatomic) BOOL buildsInteractionPath;
 @property (nonatomic, readonly) struct CGPath * interactionPath;
 @property (nonatomic, readonly) unsigned long long hash;
@@ -201,6 +203,7 @@ typedef struct WNLook {
 - (void)setPresentationFPS:(long long)arg1;
 - (BOOL)isDarkAppearance;
 - (CGSize)stageSize;
+- (void)syncStageToViewWidth:(double)viewWidth;
 - (BOOL)didSubmitFrame;
 - (void)setDidSubmitFrame:(BOOL)arg1;
 - (BOOL)buildsInteractionPath;

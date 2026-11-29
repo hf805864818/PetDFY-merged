@@ -16,6 +16,8 @@
     double floorY;
     double width;
     double height;
+    double stageWidth;
+    double stageHeight;
     double strokeAcc;
     double petCool;
     double pointerX;
@@ -101,6 +103,7 @@
 - (id)initWithSeed:(unsigned int)arg1 freeGround:(BOOL)arg2;
 - (void)setFaceDefinitions:(id)arg1;
 - (double)pickRoamingTarget;
+- (void)syncStageWidth:(double)w height:(double)h;
 - (void)decideAutonomousAction;
 - (void)event:(id)arg1 detail:(id)arg2;
 - (void)sound:(id)arg1 kind:(id)arg2 arguments:(id)arg3;
@@ -156,6 +159,8 @@
 - (void)setLastPointerTime:(double)arg1;
 @property (nonatomic) double width;
 @property (nonatomic) double height;
+@property (nonatomic) double stageWidth;
+@property (nonatomic) double stageHeight;
 @property (nonatomic) double scale;
 @property (nonatomic) double floorY;
 @property (nonatomic) double time;
