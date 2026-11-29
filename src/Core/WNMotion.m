@@ -215,8 +215,8 @@ static double WNReadNum(NSDictionary *d, id key, double fallback) {
 
 
 /// [P0] 渲染舞台变更：把运动边界/地面同步到舞台坐标。
-/// floorY = stageHeight + 288 是 build.102 实测标定：
-/// 旧 stage 272 / floorY 560 时角色底部正好落在舞台内 265 处。
+/// floorY = stageHeight - 8 与 WNLiveRig 初始化同源（model.view[3] - 8）：
+/// build.102 实测 stage 272 / floorY 264 时角色 bounds y=28..265，贴底且不出界。
 - (void)syncStageWidth:(double)w height:(double)h {
     if (!isfinite(w) || !isfinite(h) || w <= 1.0 || h <= 1.0) return;
     double oldW = stageWidth;
@@ -227,7 +227,7 @@ static double WNReadNum(NSDictionary *d, id key, double fallback) {
     stageHeight = h;
     width = w;
     height = h;
-    floorY = h + 288.0;
+    floorY = h - 8.0;
 
     if (first) {
         p.x = w * 0.5;
