@@ -112,6 +112,22 @@ jobs:
           PY
           bash tools/verify-deb.sh
 
+      - name: Build PetDFYExt (C2 outfit hook)
+        run: |
+          set -o pipefail
+          export THEOS="$HOME/theos"
+          export PATH="$THEOS/bin:$PATH"
+          cd ext
+          make clean all 2>&1 | tee ../ext.log
+          find .theos -name 'PetDFYExt.dylib' -print
+
+      - name: Upload PetDFYExt dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: PetDFY-ext-${{ env.VERSION }}
+          path: ext/.theos/**/PetDFYExt.dylib
+          if-no-files-found: error
+
       - name: Upload deb
         uses: actions/upload-artifact@v4
         with:
@@ -140,4 +156,5 @@ jobs:
             build.log
             layout.log
             prefs.log
+            ext.log
           if-no-files-found: ignore
