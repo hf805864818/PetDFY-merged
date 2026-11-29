@@ -219,7 +219,10 @@ static double WNReadNum(NSDictionary *d, id key, double fallback) {
 /// 旧 stage 272 / floorY 560 时角色底部正好落在舞台内 265 处。
 - (void)syncStageWidth:(double)w height:(double)h {
     if (!isfinite(w) || !isfinite(h) || w <= 1.0 || h <= 1.0) return;
-    BOOL first = (stageWidth <= 1.0);
+    double oldW = stageWidth;
+    double oldFloor = floorY;
+    BOOL first = (oldW <= 1.0);
+
     stageWidth = w;
     stageHeight = h;
     width = w;
@@ -233,11 +236,18 @@ static double WNReadNum(NSDictionary *d, id key, double fallback) {
         p.walkToX = p.x;
         p.walkToY = p.gy;
     } else {
-        p.x = fmax([self minX], fmin([self maxX], p.x));
-        if (!isfinite(p.fy)) p.fy = floorY;
-        p.fy = fmin(floorY, p.fy);
+        // 舞台尺寸变化（启动时 1x -> 视图宽度对应倍率）：按相对位置迁移，
+        // 否则角色会停在旧舞台的左侧/顶部。
+        double rx = (oldW > 1.0) ? (p.x / oldW) : 0.5;
+        if (!isfinite(rx)) rx = 0.5;
+        double drop = (oldFloor > 1.0) ? (oldFloor - p.fy) : 0.0;
+        double ry = (oldFloor > 1.0) ? (drop / oldFloor) : 0.0;
+        if (!isfinite(ry)) ry = 0.0;
+
+        p.x = fmax([self minX], fmin([self maxX], rx * w));
+        p.fy = fmax(532.0, fmin(floorY, floorY - ry * h));
         p.gy = p.fy;
-        p.walkToX = fmax([self minX], fmin([self maxX], p.walkToX));
+        p.walkToX = fmax([self minX], fmin([self maxX], p.walkToX / (oldW > 1.0 ? oldW : 1.0) * w));
         p.walkToY = p.gy;
     }
 }
