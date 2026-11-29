@@ -8,6 +8,10 @@
 
 #define C2_DOMAIN "com.susudear.petdfyprefs"
 
+@protocol C2OutfitSetter <NSObject>
+- (void)setOutfit:(id)outfit;
+@end
+
 static void C2Log(NSString *fmt, ...) {
     va_list ap; va_start(ap, fmt);
     NSString *line = [[NSString alloc] initWithFormat:fmt arguments:ap];
@@ -55,7 +59,7 @@ static NSString *C2RawOutfit(void) {
     %orig;
     NSString *raw = C2RawOutfit();
     if (raw.length) {
-        [(id)self setOutfit:raw];
+        [(id<C2OutfitSetter>)self setOutfit:raw];
         C2Log(@"reload -> forced outfit=%@", raw);
     }
 }
@@ -64,7 +68,7 @@ static NSString *C2RawOutfit(void) {
     %orig;
     NSString *raw = C2RawOutfit();
     if (raw.length) {
-        [(id)self setOutfit:raw];
+        [(id<C2OutfitSetter>)self setOutfit:raw];
         C2Log(@"reloadPreferences -> forced outfit=%@", raw);
     }
 }
