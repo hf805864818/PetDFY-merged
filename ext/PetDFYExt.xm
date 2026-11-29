@@ -14,6 +14,11 @@
 - (void)setOutfit:(id)outfit;
 @end
 
+@protocol C2MotionBounds <NSObject>
+- (double)minX;
+- (double)maxX;
+@end
+
 static void C2Log(NSString *fmt, ...) {
     va_list ap; va_start(ap, fmt);
     NSString *line = [[NSString alloc] initWithFormat:fmt arguments:ap];
@@ -97,8 +102,8 @@ static NSString *C2RawOutfit(void) {
 // 拖拽撞到舞台左右边界：只在“刚撞上”的一帧触发，避免连续震动。
 - (void)pointerMove:(CGPoint)pt milliseconds:(double)ms {
     %orig;
-    double minX = [self minX];
-    double maxX = [self maxX];
+    double minX = [(id<C2MotionBounds>)self minX];
+    double maxX = [(id<C2MotionBounds>)self maxX];
     BOOL hit = NO;
     if (!isnan(C2LastPointerX)) {
         if (pt.x <= minX && C2LastPointerX > minX) hit = YES;
