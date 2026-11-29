@@ -55,7 +55,7 @@ static NSString *C2RawOutfit(void) {
     %orig;
     NSString *raw = C2RawOutfit();
     if (raw.length) {
-        [self setOutfit:raw];
+        [(id)self setOutfit:raw];
         C2Log(@"reload -> forced outfit=%@", raw);
     }
 }
@@ -64,7 +64,7 @@ static NSString *C2RawOutfit(void) {
     %orig;
     NSString *raw = C2RawOutfit();
     if (raw.length) {
-        [self setOutfit:raw];
+        [(id)self setOutfit:raw];
         C2Log(@"reloadPreferences -> forced outfit=%@", raw);
     }
 }
