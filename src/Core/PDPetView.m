@@ -277,12 +277,6 @@
 - (void)layoutSubviews {
     [super layoutSubviews];
 
-    // [P0] 视图尺寸变化时同步渲染舞台：stage = model.view * (bounds.width/104)
-    if (self.bounds.size.width > 1.0 &&
-        [_renderer respondsToSelector:@selector(syncStageToViewWidth:)]) {
-        [_renderer syncStageToViewWidth:self.bounds.size.width];
-    }
-
     UIScreen *screen = self.window.screen;
     CGFloat scale = screen.scale;
     if (scale == 0.0) scale = [UIScreen mainScreen].scale;

@@ -42,8 +42,6 @@ static double WNReadNum(NSDictionary *d, id key, double fallback) {
 // 二进制里只有一个槽，这里显式绑定到既有 ivar。
 @synthesize width = width;
 @synthesize height = height;
-@synthesize stageWidth = stageWidth;
-@synthesize stageHeight = stageHeight;
 @synthesize scale = scale;
 @synthesize time = time;
 @synthesize floorY = floorY;
@@ -70,15 +68,12 @@ static double WNReadNum(NSDictionary *d, id key, double fallback) {
 /// 反汇编：ldr d0,[x0,0x1e0](scale) ; fmov d1,104.0 ; fmov d2,8.0
 ///         fmadd d0, scale, 104.0, 8.0
 - (double)minX {
-    // [P0] 舞台注入后：角色中心最小 = 半宽 + 边距（角色 model 包围盒约 180 宽）
-    if (stageWidth > 1.0) return 108.0;
     return scale * kWNBaseWidth + 8.0;
 }
 
 /// 反汇编：ldr d0,[x0,0x1f0](width) ; ldr d1,[x0,0x1e0](scale)
 ///         fmadd d0, scale, 104.0, width ; fadd d0, d0, -8.0
 - (double)maxX {
-    if (stageWidth > 1.0) return fmax([self minX], stageWidth - 108.0);
     return fmax([self minX], width - scale * kWNBaseWidth - 8.0);
 }
 
@@ -213,44 +208,6 @@ static double WNReadNum(NSDictionary *d, id key, double fallback) {
     }
 }
 
-
-/// [P0] 渲染舞台变更：把运动边界/地面同步到舞台坐标。
-/// floorY = stageHeight - 8 与 WNLiveRig 初始化同源（model.view[3] - 8）：
-/// build.102 实测 stage 272 / floorY 264 时角色 bounds y=28..265，贴底且不出界。
-- (void)syncStageWidth:(double)w height:(double)h {
-    if (!isfinite(w) || !isfinite(h) || w <= 1.0 || h <= 1.0) return;
-    double oldW = stageWidth;
-    double oldFloor = floorY;
-    BOOL first = (oldW <= 1.0);
-
-    stageWidth = w;
-    stageHeight = h;
-    width = w;
-    height = h;
-    floorY = h - 8.0;
-
-    if (first) {
-        p.x = w * 0.5;
-        p.gy = floorY;
-        p.fy = floorY;
-        p.walkToX = p.x;
-        p.walkToY = p.gy;
-    } else {
-        // 舞台尺寸变化（启动时 1x -> 视图宽度对应倍率）：按相对位置迁移，
-        // 否则角色会停在旧舞台的左侧/顶部。
-        double rx = (oldW > 1.0) ? (p.x / oldW) : 0.5;
-        if (!isfinite(rx)) rx = 0.5;
-        double drop = (oldFloor > 1.0) ? (oldFloor - p.fy) : 0.0;
-        double ry = (oldFloor > 1.0) ? (drop / oldFloor) : 0.0;
-        if (!isfinite(ry)) ry = 0.0;
-
-        p.x = fmax([self minX], fmin([self maxX], rx * w));
-        p.fy = fmax(532.0, fmin(floorY, floorY - ry * h));
-        p.gy = p.fy;
-        p.walkToX = fmax([self minX], fmin([self maxX], p.walkToX / (oldW > 1.0 ? oldW : 1.0) * w));
-        p.walkToY = p.gy;
-    }
-}
 
 #pragma mark - 属性访问器（自动合成，反汇编均为 2-3 条指令）
 

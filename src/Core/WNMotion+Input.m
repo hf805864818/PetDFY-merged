@@ -200,9 +200,7 @@
         double nextX = p.dragX + (pt.x - pressX);
         double nextY = p.dragY + (pt.y - pressY);
         p.x = fmax([self minX], fmin([self maxX], nextX));
-        // [P0] 舞台注入后：上边界保持角色顶部不出舞台（fy-532 是 model 空间的顶部偏移）
-        double yMin = (stageHeight > 1.0) ? 532.0 : 32.0;
-        p.fy = fmax(yMin, fmin(floorY, nextY));
+        p.fy = fmax(32.0, fmin(floorY, nextY));
         p.facing = (fabs(pt.x - pressX) > 1.0) ? copysign(1.0, pt.x - pressX) : p.facing;
     }
 }
