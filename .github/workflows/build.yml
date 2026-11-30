@@ -73,6 +73,24 @@ jobs:
           set -o pipefail
           bash tools/build-layout.sh 2>&1 | tee layout.log
 
+      - name: Build and stage PetDFYExt
+        run: |
+          set -o pipefail
+          export THEOS="$HOME/theos"
+          export PATH="$THEOS/bin:$PATH"
+          cd ext
+          make clean all 2>&1 | tee ../ext.log
+          DYLIB=$(find .theos -name 'PetDFYExt.dylib' -print | head -1)
+          test -n "$DYLIB"
+          install_name_tool -change /Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate @loader_path/.jbroot/usr/lib/libsubstrate.dylib "$DYLIB"
+          if command -v ldid >/dev/null 2>&1; then ldid -S "$DYLIB"; else codesign -f -s - "$DYLIB"; fi
+          mkdir -p ../layout/Library/MobileSubstrate/DynamicLibraries ../layout/usr/lib/TweakInject
+          for d in ../layout/Library/MobileSubstrate/DynamicLibraries ../layout/usr/lib/TweakInject; do
+            cp "$DYLIB" "$d/PetDFYExt.dylib"
+            cp PetDFYExt.plist "$d/PetDFYExt.plist"
+            chmod 0755 "$d/PetDFYExt.dylib"
+          done
+
       - name: Build dylibs + package
         run: |
           set -o pipefail

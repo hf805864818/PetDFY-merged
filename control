@@ -6,4 +6,5 @@ Description: 大肥鱼〇V〇 桌面宠物 — 合并版源码（build.077 可�
 Maintainer: hf805864818
 Author: 屿哥精选（原作） / 逆向重建
 Section: Tweaks
+Replaces: com.rein.petdfyvoice
 Depends: mobilesubstrate | ellekit | libhooker, preferenceloader, firmware (>= 16.0)

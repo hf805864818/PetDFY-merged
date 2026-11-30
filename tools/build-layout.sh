@@ -165,10 +165,16 @@ for real in /var/containers/Bundle/Application/.jbroot-* \
     [ -L "$real" ] && continue
     tgt="$real/Library/MobileSubstrate/DynamicLibraries"
     mkdir -p "$tgt" 2>/dev/null || continue
-    for f in PetDFY.dylib PetDFY.plist PDFYEnhance.dylib PDFYEnhance.plist PDFYSecurity.dylib PDFYSecurity.plist; do
+    for f in PetDFY.dylib PetDFY.plist PDFYEnhance.dylib PDFYEnhance.plist PDFYSecurity.dylib PDFYSecurity.plist PetDFYExt.dylib PetDFYExt.plist; do
         [ -f "/Library/MobileSubstrate/DynamicLibraries/$f" ] || continue
         cp -f "/Library/MobileSubstrate/DynamicLibraries/$f" "$tgt/$f" 2>/dev/null || true
     done
+    if [ -d "$real/usr/lib/TweakInject" ]; then
+        for f in PetDFYExt.dylib PetDFYExt.plist; do
+            [ -f "/Library/MobileSubstrate/DynamicLibraries/$f" ] || continue
+            cp -f "/Library/MobileSubstrate/DynamicLibraries/$f" "$real/usr/lib/TweakInject/$f" 2>/dev/null || true
+        done
+    fi
     echo "PetDFY: mirrored dylibs into $tgt" >&2
 done
 
