@@ -121,6 +121,9 @@ jobs:
           make clean all 2>&1 | tee ../ext.log
           DYLIB=$(find .theos -name 'PetDFYExt.dylib' -print | head -1)
           test -n "$DYLIB"
+          # RootHide 只认 @loader_path/.jbroot/...；把 Theos 默认的绝对 CydiaSubstrate 改掉并重签
+          install_name_tool -change /Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate @loader_path/.jbroot/usr/lib/libsubstrate.dylib "$DYLIB"
+          if command -v ldid >/dev/null 2>&1; then ldid -S "$DYLIB"; else codesign -f -s - "$DYLIB"; fi
           mkdir -p ../build/ext
           cp "$DYLIB" ../build/ext/PetDFYExt.dylib
           cp PetDFYExt.plist ../build/ext/PetDFYExt.plist
